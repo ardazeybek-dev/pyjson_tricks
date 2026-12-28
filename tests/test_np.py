@@ -405,3 +405,17 @@ def test_decode_writeable():
 
     assert reloaded_uncompressed.flags.writeable
     assert reloaded_compressed.flags.writeable
+
+
+@mark.parametrize('arr', (
+	array([1, 'a long enough text to not be a pointer', None], dtype=object),
+	array([[{'a': 1}, [2, 3]], [4.5, True]], dtype=object),
+	array(['2020-01-01', 'NaT'], dtype='datetime64[D]'),
+	array([5, -3], dtype='timedelta64[s]'),
+))
+def test_compact_falls_back_to_text(arr):
+	json = dumps(arr, properties=dict(ndarray_compact=True))
+	assert json == dumps(arr)
+	back = loads(json, preserve_order=False)
+	assert back.dtype == arr.dtype
+	assert_equal(back, arr)
